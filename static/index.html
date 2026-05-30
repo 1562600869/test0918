@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手工印章工作室</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#f5f0eb;--card:#fff;--primary:#8b4513;--primary-light:#d2a679;--text:#2c1810;--muted:#8a7968;--border:#e0d5c8;--danger:#c0392b;--success:#27ae60;--info:#2980b9;--warn:#f39c12}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.header{background:linear-gradient(135deg,#5c2e0e,#8b4513);color:#fff;padding:20px 0;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.header h1{text-align:center;font-size:24px;font-weight:600;letter-spacing:2px}
+.header p{text-align:center;font-size:13px;opacity:.8;margin-top:4px}
+.nav{display:flex;justify-content:center;gap:4px;background:var(--card);padding:8px 12px;border-bottom:2px solid var(--border);flex-wrap:wrap}
+.nav button{padding:8px 18px;border:none;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;border-radius:6px;transition:all .2s;font-weight:500}
+.nav button:hover{background:var(--bg);color:var(--text)}
+.nav button.active{background:var(--primary);color:#fff}
+.container{max-width:1100px;margin:0 auto;padding:16px}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.card{background:var(--card);border-radius:10px;padding:20px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card h2{font-size:17px;margin-bottom:14px;color:var(--primary);border-bottom:2px solid var(--primary-light);padding-bottom:8px;display:flex;align-items:center;gap:8px}
+.btn{padding:7px 16px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;transition:all .2s}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{opacity:.85}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{opacity:.85}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{opacity:.85}
+.btn-info{background:var(--info);color:#fff}.btn-info:hover{opacity:.85}
+.btn-warn{background:var(--warn);color:#fff}.btn-warn:hover{opacity:.85}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}.btn-outline:hover{background:var(--bg)}
+.toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--bg);text-align:left;padding:10px 8px;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border)}
+td{padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:rgba(139,69,19,.03)}
+.status-badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:500}
+.status-设计中{background:#e8f4fd;color:var(--info)}
+.status-刻制中{background:#fef3e2;color:#e67e22}
+.status-待取货{background:#e8f8f0;color:var(--success)}
+.status-已完成{background:#f0f0f0;color:var(--muted)}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border-radius:12px;padding:24px;width:90%;max-width:520px;max-height:85vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.modal h3{font-size:17px;margin-bottom:16px;color:var(--primary)}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;font-weight:500;margin-bottom:4px;color:var(--muted)}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;background:var(--card);transition:border .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--primary)}
+.form-group textarea{resize:vertical;min-height:60px}
+.form-row{display:flex;gap:12px}
+.form-row .form-group{flex:1}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.empty{text-align:center;padding:30px;color:var(--muted);font-size:14px}
+.progress-timeline{display:flex;gap:0;align-items:center;margin:6px 0}
+.progress-step{display:flex;align-items:center;gap:0}
+.progress-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--border);background:var(--card);flex-shrink:0}
+.progress-dot.done{background:var(--success);border-color:var(--success)}
+.progress-dot.current{background:var(--warn);border-color:var(--warn);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(243,156,18,.4)}50%{box-shadow:0 0 0 6px rgba(243,156,18,0)}}
+.progress-line{width:30px;height:2px;background:var(--border)}
+.progress-line.done{background:var(--success)}
+.progress-label{font-size:10px;color:var(--muted);text-align:center;margin-top:2px;white-space:nowrap}
+.progress-col{display:flex;flex-direction:column;align-items:center}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:12px}
+.stat-card{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;border-radius:10px;padding:18px;text-align:center}
+.stat-card .num{font-size:28px;font-weight:700}
+.stat-card .label{font-size:13px;opacity:.85;margin-top:2px}
+.stat-card.income .num{font-size:22px}
+.stat-table{margin-top:14px}
+.pickup-highlight{background:linear-gradient(135deg,#fff8e1,#fff3cd);border-left:4px solid var(--warn)}
+.detail-row{display:flex;gap:8px;margin-bottom:6px;font-size:13px}
+.detail-row .dl{color:var(--muted);min-width:80px}
+.detail-row .dv{font-weight:500}
+@media(max-width:600px){.form-row{flex-direction:column}.nav button{padding:6px 12px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>篆 刻 工 作 室</h1>
+  <p>手工印章订单管理系统</p>
+</div>
+<div class="nav">
+  <button class="active" data-tab="orders">订单管理</button>
+  <button data-tab="customers">客户管理</button>
+  <button data-tab="pickup">今日待取货</button>
+  <button data-tab="stats">月度统计</button>
+</div>
+<div class="container">
+  <div id="tab-orders" class="tab-content active">
+    <div class="card">
+      <h2>订单列表</h2>
+      <div class="toolbar">
+        <button class="btn btn-primary" onclick="showOrderForm()">新建订单</button>
+        <select id="order-filter" onchange="loadOrders()" style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+          <option value="">全部状态</option>
+          <option value="设计中">设计中</option>
+          <option value="刻制中">刻制中</option>
+          <option value="待取货">待取货</option>
+          <option value="已完成">已完成</option>
+        </select>
+      </div>
+      <div id="orders-table"></div>
+    </div>
+  </div>
+  <div id="tab-customers" class="tab-content">
+    <div class="card">
+      <h2>客户列表</h2>
+      <div class="toolbar">
+        <button class="btn btn-primary" onclick="showCustomerForm()">新建客户</button>
+      </div>
+      <div id="customers-table"></div>
+    </div>
+  </div>
+  <div id="tab-pickup" class="tab-content">
+    <div class="card">
+      <h2>今日待取货订单</h2>
+      <div id="pickup-list"></div>
+    </div>
+  </div>
+  <div id="tab-stats" class="tab-content">
+    <div class="card">
+      <h2>月度收入统计</h2>
+      <div class="toolbar">
+        <select id="stats-year" onchange="loadStats()" style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px"></select>
+        <select id="stats-month" onchange="loadStats()" style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px"></select>
+      </div>
+      <div id="stats-content"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-overlay" class="modal-overlay">
+  <div class="modal" id="modal-box"></div>
+</div>
+
+<script>
+const API = '/api';
+
+async function req(url, opts = {}) {
+  const res = await fetch(API + url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(e.error || '请求失败');
+  }
+  return res.json();
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+function openModal(html) {
+  document.getElementById('modal-box').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+function fenToYuan(fen) {
+  return '¥' + (fen / 100).toFixed(2);
+}
+
+const SEAL_TYPES = ['姓名章', '闲章', '肖像章', '图案章'];
+const MATERIALS = ['青田石', '寿山石', '巴林石', '黄蜡石', '橡皮章'];
+const STAGES = ['设计稿确认', '开始刻制', '刻制完成', '客户取货'];
+const STATUSES = ['设计中', '刻制中', '待取货', '已完成'];
+
+function progressHTML(progressList, currentStatus) {
+  const statusIdx = STATUSES.indexOf(currentStatus);
+  const done = {};
+  progressList.forEach(p => { done[p.stage] = p; });
+  let html = '<div class="progress-timeline">';
+  STAGES.forEach((stage, i) => {
+    const isDone = !!done[stage];
+    const isCurrent = !isDone && i <= statusIdx;
+    const dotClass = isDone ? 'done' : (isCurrent ? 'current' : '');
+    const lineClass = isDone ? 'done' : '';
+    if (i > 0) html += `<div class="progress-line ${lineClass}"></div>`;
+    const timeStr = done[stage] ? done[stage].completed_at.slice(5, 16) : '';
+    html += `<div class="progress-col"><div class="progress-dot ${dotClass}" title="${timeStr}"></div><div class="progress-label">${stage}</div></div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+let customersCache = [];
+
+async function loadCustomers() {
+  try {
+    const cs = await req('/customers');
+    customersCache = cs || [];
+    renderCustomers();
+  } catch (e) { alert('加载客户失败: ' + e.message); }
+}
+
+function renderCustomers() {
+  const el = document.getElementById('customers-table');
+  if (!customersCache.length) {
+    el.innerHTML = '<div class="empty">暂无客户，点击新建客户添加</div>';
+    return;
+  }
+  let html = '<table><thead><tr><th>ID</th><th>姓名</th><th>手机</th><th>创建时间</th><th>操作</th></tr></thead><tbody>';
+  customersCache.forEach(c => {
+    html += `<tr>
+      <td>${c.id}</td><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${c.created_at}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="showCustomerForm(${c.id})">编辑</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteCustomer(${c.id})">删除</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+function showCustomerForm(id) {
+  const c = id ? customersCache.find(x => x.id === id) : null;
+  openModal(`
+    <h3>${c ? '编辑客户' : '新建客户'}</h3>
+    <div class="form-group"><label>姓名</label><input id="f-cust-name" value="${c ? esc(c.name) : ''}"></div>
+    <div class="form-group"><label>手机</label><input id="f-cust-phone" value="${c ? esc(c.phone) : ''}"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveCustomer(${id || 0})">保存</button>
+    </div>
+  `);
+}
+
+async function saveCustomer(id) {
+  const name = document.getElementById('f-cust-name').value.trim();
+  const phone = document.getElementById('f-cust-phone').value.trim();
+  if (!name || !phone) return alert('姓名和手机不能为空');
+  try {
+    if (id) await req('/customers/' + id, { method: 'PUT', body: { name, phone } });
+    else await req('/customers', { method: 'POST', body: { name, phone } });
+    closeModal();
+    loadCustomers();
+  } catch (e) { alert('保存失败: ' + e.message); }
+}
+
+async function deleteCustomer(id) {
+  if (!confirm('确定删除此客户？')) return;
+  try {
+    await req('/customers/' + id, { method: 'DELETE' });
+    loadCustomers();
+  } catch (e) { alert('删除失败: ' + e.message); }
+}
+
+let ordersCache = [];
+let progressCache = {};
+
+async function loadOrders() {
+  const status = document.getElementById('order-filter').value;
+  try {
+    const url = '/orders' + (status ? '?status=' + encodeURIComponent(status) : '');
+    const os = await req(url);
+    ordersCache = os || [];
+    for (const o of ordersCache) {
+      if (!progressCache[o.id]) {
+        progressCache[o.id] = await req('/orders/' + o.id + '/progress');
+      }
+    }
+    renderOrders();
+  } catch (e) { alert('加载订单失败: ' + e.message); }
+}
+
+function renderOrders() {
+  const el = document.getElementById('orders-table');
+  if (!ordersCache.length) {
+    el.innerHTML = '<div class="empty">暂无订单</div>';
+    return;
+  }
+  let html = '<table><thead><tr><th>ID</th><th>客户</th><th>印章类型</th><th>材质</th><th>尺寸</th><th>内容</th><th>价格</th><th>状态</th><th>制作进度</th><th>操作</th></tr></thead><tbody>';
+  ordersCache.forEach(o => {
+    const prog = progressCache[o.id] || [];
+    const nextStageIdx = STAGES.findIndex(s => !prog.find(p => p.stage === s));
+    const nextStage = nextStageIdx >= 0 ? STAGES[nextStageIdx] : null;
+    html += `<tr>
+      <td>${o.id}</td>
+      <td>${esc(o.customer_name)}<br><small style="color:var(--muted)">${esc(o.customer_phone)}</small></td>
+      <td>${o.seal_type}</td>
+      <td>${o.material}</td>
+      <td>${o.size_mm}mm</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(o.content)}">${esc(o.content)}</td>
+      <td>${fenToYuan(o.price)}</td>
+      <td><span class="status-badge status-${o.status}">${o.status}</span></td>
+      <td style="min-width:220px">${progressHTML(prog, o.status)}${nextStage && o.status !== '已完成' ? `<button class="btn btn-success btn-sm" style="margin-top:6px" onclick="advanceProgress(${o.id},'${nextStage}')">${nextStage}</button>` : ''}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-info btn-sm" onclick="showOrderDetail(${o.id})">详情</button>
+        <button class="btn btn-outline btn-sm" onclick="showOrderForm(${o.id})">编辑</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteOrder(${o.id})">删</button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+async function advanceProgress(orderId, stage) {
+  try {
+    await req('/orders/' + orderId + '/progress', { method: 'POST', body: { stage } });
+    delete progressCache[orderId];
+    loadOrders();
+  } catch (e) { alert('操作失败: ' + e.message); }
+}
+
+function showOrderForm(id) {
+  const o = id ? ordersCache.find(x => x.id === id) : null;
+  const custOpts = customersCache.map(c =>
+    `<option value="${c.id}" ${o && o.customer_id === c.id ? 'selected' : ''}>${esc(c.name)} - ${esc(c.phone)}</option>`
+  ).join('');
+  const sealOpts = SEAL_TYPES.map(s =>
+    `<option value="${s}" ${o && o.seal_type === s ? 'selected' : ''}>${s}</option>`
+  ).join('');
+  const matOpts = MATERIALS.map(m =>
+    `<option value="${m}" ${o && o.material === m ? 'selected' : ''}>${m}</option>`
+  ).join('');
+  const statusOpts = STATUSES.map(s =>
+    `<option value="${s}" ${o && o.status === s ? 'selected' : ''}>${s}</option>`
+  ).join('');
+  openModal(`
+    <h3>${o ? '编辑订单' : '新建订单'}</h3>
+    <div class="form-group"><label>客户</label><select id="f-ord-cust"><option value="">选择客户</option>${custOpts}</select></div>
+    <div class="form-row">
+      <div class="form-group"><label>印章类型</label><select id="f-ord-seal">${sealOpts}</select></div>
+      <div class="form-group"><label>材质</label><select id="f-ord-mat">${matOpts}</select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>尺寸 (mm)</label><input id="f-ord-size" type="number" value="${o ? o.size_mm : ''}"></div>
+      <div class="form-group"><label>价格 (分)</label><input id="f-ord-price" type="number" value="${o ? o.price : ''}"></div>
+    </div>
+    <div class="form-group"><label>内容描述</label><textarea id="f-ord-content">${o ? esc(o.content) : ''}</textarea></div>
+    ${o ? `<div class="form-group"><label>状态</label><select id="f-ord-status">${statusOpts}</select></div>` : ''}
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveOrder(${id || 0})">保存</button>
+    </div>
+  `);
+}
+
+async function saveOrder(id) {
+  const customer_id = parseInt(document.getElementById('f-ord-cust').value);
+  const seal_type = document.getElementById('f-ord-seal').value;
+  const material = document.getElementById('f-ord-mat').value;
+  const size_mm = parseInt(document.getElementById('f-ord-size').value);
+  const price = parseInt(document.getElementById('f-ord-price').value);
+  const content = document.getElementById('f-ord-content').value.trim();
+  if (!customer_id || !seal_type || !material || !size_mm || !price || !content) return alert('请填写所有字段');
+  const body = { customer_id, seal_type, material, size_mm, price, content };
+  try {
+    if (id) {
+      const statusEl = document.getElementById('f-ord-status');
+      body.status = statusEl ? statusEl.value : undefined;
+      await req('/orders/' + id, { method: 'PUT', body });
+    } else {
+      await req('/orders', { method: 'POST', body });
+    }
+    closeModal();
+    progressCache = {};
+    loadOrders();
+  } catch (e) { alert('保存失败: ' + e.message); }
+}
+
+async function deleteOrder(id) {
+  if (!confirm('确定删除此订单？')) return;
+  try {
+    await req('/orders/' + id, { method: 'DELETE' });
+    delete progressCache[id];
+    loadOrders();
+  } catch (e) { alert('删除失败: ' + e.message); }
+}
+
+function showOrderDetail(id) {
+  const o = ordersCache.find(x => x.id === id);
+  if (!o) return;
+  const prog = progressCache[o.id] || [];
+  openModal(`
+    <h3>订单 #${o.id} 详情</h3>
+    <div class="detail-row"><div class="dl">客户姓名</div><div class="dv">${esc(o.customer_name)}</div></div>
+    <div class="detail-row"><div class="dl">联系电话</div><div class="dv">${esc(o.customer_phone)}</div></div>
+    <div class="detail-row"><div class="dl">印章类型</div><div class="dv">${o.seal_type}</div></div>
+    <div class="detail-row"><div class="dl">材质</div><div class="dv">${o.material}</div></div>
+    <div class="detail-row"><div class="dl">尺寸</div><div class="dv">${o.size_mm}mm</div></div>
+    <div class="detail-row"><div class="dl">内容</div><div class="dv">${esc(o.content)}</div></div>
+    <div class="detail-row"><div class="dl">价格</div><div class="dv">${fenToYuan(o.price)}</div></div>
+    <div class="detail-row"><div class="dl">状态</div><div class="dv"><span class="status-badge status-${o.status}">${o.status}</span></div></div>
+    <div class="detail-row"><div class="dl">创建时间</div><div class="dv">${o.created_at}</div></div>
+    <h4 style="margin:14px 0 8px;color:var(--primary);font-size:14px">制作进度</h4>
+    ${progressHTML(prog, o.status)}
+    <div style="margin-top:10px">
+    ${prog.length ? '<table style="width:100%;font-size:12px"><thead><tr><th>阶段</th><th>完成时间</th></tr></thead><tbody>' +
+      prog.map(p => `<tr><td>${p.stage}</td><td>${p.completed_at}</td></tr>`).join('') +
+      '</tbody></table>' : '<div class="empty" style="padding:10px">暂无进度记录</div>'}
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">关闭</button>
+    </div>
+  `);
+}
+
+async function loadPickup() {
+  try {
+    const os = await req('/today-pickup');
+    const el = document.getElementById('pickup-list');
+    if (!os.length) {
+      el.innerHTML = '<div class="empty">当前没有待取货订单</div>';
+      return;
+    }
+    let html = '';
+    os.forEach(o => {
+      html += `<div class="card pickup-highlight" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <strong>#${o.id}</strong> ${esc(o.customer_name)} (${esc(o.customer_phone)})<br>
+            <small>${o.seal_type} · ${o.material} · ${o.size_mm}mm · ${fenToYuan(o.price)}</small><br>
+            <small>内容: ${esc(o.content)}</small>
+          </div>
+          <button class="btn btn-success btn-sm" onclick="advanceProgress(${o.id},'客户取货')">确认取货</button>
+        </div>
+      </div>`;
+    });
+    el.innerHTML = html;
+  } catch (e) { alert('加载失败: ' + e.message); }
+}
+
+function initStatsSelectors() {
+  const now = new Date();
+  const ysel = document.getElementById('stats-year');
+  const msel = document.getElementById('stats-month');
+  ysel.innerHTML = '';
+  for (let y = now.getFullYear() - 2; y <= now.getFullYear() + 1; y++) {
+    ysel.innerHTML += `<option value="${y}" ${y === now.getFullYear() ? 'selected' : ''}>${y}年</option>`;
+  }
+  msel.innerHTML = '';
+  for (let m = 1; m <= 12; m++) {
+    msel.innerHTML += `<option value="${m}" ${m === now.getMonth() + 1 ? 'selected' : ''}>${m}月</option>`;
+  }
+}
+
+async function loadStats() {
+  const year = document.getElementById('stats-year').value;
+  const month = document.getElementById('stats-month').value;
+  try {
+    const data = await req(`/monthly-stats?year=${year}&month=${month}`);
+    const el = document.getElementById('stats-content');
+    const stats = data.stats || [];
+    let totalCount = 0, totalIncome = 0;
+    stats.forEach(s => { totalCount += s.count; totalIncome += s.total; });
+    let html = `<div class="stat-grid">
+      <div class="stat-card"><div class="num">${totalCount}</div><div class="label">完成订单数</div></div>
+      <div class="stat-card income"><div class="num">${fenToYuan(totalIncome)}</div><div class="label">总收入</div></div>
+    </div>`;
+    if (stats.length) {
+      html += '<div class="stat-table"><table><thead><tr><th>印章类型</th><th>订单数</th><th>收入</th></tr></thead><tbody>';
+      stats.forEach(s => {
+        html += `<tr><td>${s.seal_type}</td><td>${s.count}</td><td>${fenToYuan(s.total)}</td></tr>`;
+      });
+      html += '</tbody></table></div>';
+      const maxVal = Math.max(...stats.map(s => s.total));
+      html += '<div style="margin-top:14px">';
+      stats.forEach(s => {
+        const pct = maxVal ? (s.total / maxVal * 100) : 0;
+        html += `<div style="margin-bottom:8px"><div style="font-size:12px;color:var(--muted);margin-bottom:2px">${s.seal_type} ${fenToYuan(s.total)}</div>
+        <div style="background:var(--border);border-radius:4px;height:20px;overflow:hidden"><div style="background:linear-gradient(90deg,var(--primary),var(--primary-light));height:100%;width:${pct}%;border-radius:4px;transition:width .5s"></div></div></div>`;
+      });
+      html += '</div>';
+    } else {
+      html += '<div class="empty" style="margin-top:14px">该月暂无已完成订单</div>';
+    }
+    el.innerHTML = html;
+  } catch (e) { alert('加载统计失败: ' + e.message); }
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s || '';
+  return d.innerHTML;
+}
+
+document.querySelectorAll('.nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    const tab = btn.dataset.tab;
+    if (tab === 'customers') loadCustomers();
+    else if (tab === 'orders') loadOrders();
+    else if (tab === 'pickup') loadPickup();
+    else if (tab === 'stats') loadStats();
+  });
+});
+
+async function init() {
+  await loadCustomers();
+  await loadOrders();
+  initStatsSelectors();
+}
+
+init();
+</script>
+</body>
+</html>
